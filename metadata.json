@@ -1,0 +1,6 @@
+{
+  "name": "NutriAI",
+  "description": "AI Nutrition and Meal Planner with personalized Indian meal plans, 7-day diet charts, food photo scanner, water tracker, allergy manager, and English & Hindi support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

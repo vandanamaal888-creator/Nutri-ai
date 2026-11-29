@@ -1,0 +1,154 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user's nutrition preferences, language, allergies, dietary restrictions, cuisine preference, and hydration goal.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "name": { "type": "string", "description": "Display name of the user (1-80 chars)." },
+        "language": { "type": "string", "enum": ["en", "hi"], "description": "Preferred app and AI response language." },
+        "foodPreference": { "type": "string", "enum": ["VEGETARIAN", "EGGETARIAN", "NON_VEGETARIAN", "VEGAN", "JAIN"] },
+        "foodAllergies": { "type": "array", "description": "Bounded list of allergens to exclude (max 25)." },
+        "dietaryRestrictions": { "type": "array", "description": "Bounded list of dietary preferences/restrictions (max 20)." },
+        "cuisinePreference": { "type": "string", "enum": ["PAN_INDIAN", "NORTH_INDIAN", "SOUTH_INDIAN", "GUJARATI", "MAHARASHTRIAN", "BENGALI", "FUSION"] },
+        "dailyWaterGoalMl": { "type": "integer", "description": "Daily hydration goal in milliliters (500-6000)." },
+        "onboardingCompleted": { "type": "boolean", "description": "Whether initial profile setup has been completed." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "name", "language", "foodPreference", "foodAllergies", "dietaryRestrictions", "cuisinePreference", "dailyWaterGoalMl", "onboardingCompleted", "createdAt", "updatedAt"]
+    },
+    "SavedMealPlan": {
+      "title": "SavedMealPlan",
+      "description": "Personalized single-day balanced AI meal plan tailored to the user's allergies and Indian cuisine preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "goalFocus": { "type": "string" },
+        "language": { "type": "string", "enum": ["en", "hi"] },
+        "breakfast": { "type": "string" },
+        "lunch": { "type": "string" },
+        "snacks": { "type": "string" },
+        "dinner": { "type": "string" },
+        "nutritionNote": { "type": "string" },
+        "excludedAllergens": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "goalFocus", "language", "breakfast", "lunch", "snacks", "dinner", "nutritionNote", "excludedAllergens", "createdAt", "updatedAt"]
+    },
+    "WeeklyDietChart": {
+      "title": "WeeklyDietChart",
+      "description": "7-day balanced meal chart containing breakfast, lunch, snacks, and dinner for each day of the week.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "language": { "type": "string", "enum": ["en", "hi"] },
+        "cuisineStyle": { "type": "string" },
+        "days": { "type": "array", "description": "Array of up to 7 day meal maps." },
+        "wellnessNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "language", "cuisineStyle", "days", "wellnessNote", "createdAt", "updatedAt"]
+    },
+    "WaterLog": {
+      "title": "WaterLog",
+      "description": "Daily hydration record keyed by date (yyyy-MM-dd).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "totalMl": { "type": "integer" },
+        "goalMl": { "type": "integer" },
+        "glassesCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dateKey", "totalMl", "goalMl", "glassesCount", "createdAt", "updatedAt"]
+    },
+    "FoodScanRecord": {
+      "title": "FoodScanRecord",
+      "description": "Food photo analysis record capturing visible ingredients, allergen alerts, and educational nutrition insights.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dishName": { "type": "string" },
+        "visibleIngredients": { "type": "array" },
+        "allergyAlerts": { "type": "array" },
+        "nutritionInsights": { "type": "string" },
+        "healthyPairingTip": { "type": "string" },
+        "language": { "type": "string", "enum": ["en", "hi"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dishName", "visibleIngredients", "allergyAlerts", "nutritionInsights", "healthyPairingTip", "language", "createdAt", "updatedAt"]
+    },
+    "SavedRecipe": {
+      "title": "SavedRecipe",
+      "description": "User-saved or AI-generated nutritious recipe.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "cuisine": { "type": "string" },
+        "mealType": { "type": "string" },
+        "prepMinutes": { "type": "integer" },
+        "ingredients": { "type": "array" },
+        "steps": { "type": "array" },
+        "nutritionHighlight": { "type": "string" },
+        "language": { "type": "string", "enum": ["en", "hi"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "cuisine", "mealType", "prepMinutes", "ingredients", "steps", "nutritionHighlight", "language", "createdAt", "updatedAt"]
+    },
+    "NutritionChatMessage": {
+      "title": "NutritionChatMessage",
+      "description": "AI Nutrition Assistant chat message belonging to the authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string" },
+        "language": { "type": "string", "enum": ["en", "hi"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "content", "language", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user's nutrition profile and preferences."
+    },
+    "/users/{userId}/mealPlans/{planId}": {
+      "schema": { "$ref": "#/entities/SavedMealPlan" },
+      "description": "User's saved AI-generated balanced meal plans."
+    },
+    "/users/{userId}/weeklyCharts/{chartId}": {
+      "schema": { "$ref": "#/entities/WeeklyDietChart" },
+      "description": "User's saved 7-day weekly diet charts."
+    },
+    "/users/{userId}/waterLogs/{dateKey}": {
+      "schema": { "$ref": "#/entities/WaterLog" },
+      "description": "User's daily hydration tracking logs keyed by yyyy-MM-dd."
+    },
+    "/users/{userId}/foodScans/{scanId}": {
+      "schema": { "$ref": "#/entities/FoodScanRecord" },
+      "description": "User's AI Food Scanner ingredient analysis history."
+    },
+    "/users/{userId}/recipes/{recipeId}": {
+      "schema": { "$ref": "#/entities/SavedRecipe" },
+      "description": "User's saved and AI-generated nutritious recipes."
+    },
+    "/users/{userId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/NutritionChatMessage" },
+      "description": "User's AI Nutrition Assistant conversation history."
+    }
+  }
+}

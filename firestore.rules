@@ -1,0 +1,262 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED PRIMITIVES ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['en', 'hi'];
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             isValidLanguage(data.language) &&
+             data.foodPreference in ['VEGETARIAN', 'EGGETARIAN', 'NON_VEGETARIAN', 'VEGAN', 'JAIN'] &&
+             isValidStringList(data.foodAllergies, 25) &&
+             isValidStringList(data.dietaryRestrictions, 20) &&
+             data.cuisinePreference in ['PAN_INDIAN', 'NORTH_INDIAN', 'SOUTH_INDIAN', 'GUJARATI', 'MAHARASHTRIAN', 'BENGALI', 'FUSION'] &&
+             data.dailyWaterGoalMl is int && data.dailyWaterGoalMl >= 500 && data.dailyWaterGoalMl <= 6000 &&
+             data.onboardingCompleted is bool;
+    }
+
+    function isValidMealPlan(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.goalFocus is string && data.goalFocus.size() >= 1 && data.goalFocus.size() <= 80 &&
+             isValidLanguage(data.language) &&
+             data.breakfast is string && data.breakfast.size() >= 1 && data.breakfast.size() <= 600 &&
+             data.lunch is string && data.lunch.size() >= 1 && data.lunch.size() <= 600 &&
+             data.snacks is string && data.snacks.size() >= 1 && data.snacks.size() <= 600 &&
+             data.dinner is string && data.dinner.size() >= 1 && data.dinner.size() <= 600 &&
+             data.nutritionNote is string && data.nutritionNote.size() <= 1000 &&
+             isValidStringList(data.excludedAllergens, 25);
+    }
+
+    function isValidWeeklyChart(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             isValidLanguage(data.language) &&
+             data.cuisineStyle is string && data.cuisineStyle.size() >= 1 && data.cuisineStyle.size() <= 60 &&
+             data.days is list && data.days.size() >= 1 && data.days.size() <= 7 && data.days[0] is map &&
+             data.wellnessNote is string && data.wellnessNote.size() <= 1000;
+    }
+
+    function isValidWaterLog(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.dateKey is string && data.dateKey.size() >= 8 && data.dateKey.size() <= 16 &&
+             data.totalMl is int && data.totalMl >= 0 && data.totalMl <= 10000 &&
+             data.goalMl is int && data.goalMl >= 500 && data.goalMl <= 6000 &&
+             data.glassesCount is int && data.glassesCount >= 0 && data.glassesCount <= 50;
+    }
+
+    function isValidFoodScan(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.dishName is string && data.dishName.size() >= 1 && data.dishName.size() <= 120 &&
+             isValidStringList(data.visibleIngredients, 30) &&
+             isValidStringList(data.allergyAlerts, 25) &&
+             data.nutritionInsights is string && data.nutritionInsights.size() >= 1 && data.nutritionInsights.size() <= 1500 &&
+             data.healthyPairingTip is string && data.healthyPairingTip.size() <= 600 &&
+             isValidLanguage(data.language);
+    }
+
+    function isValidSavedRecipe(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.cuisine is string && data.cuisine.size() >= 1 && data.cuisine.size() <= 60 &&
+             data.mealType is string && data.mealType.size() >= 1 && data.mealType.size() <= 40 &&
+             data.prepMinutes is int && data.prepMinutes >= 1 && data.prepMinutes <= 360 &&
+             isValidStringList(data.ingredients, 40) &&
+             isValidStringList(data.steps, 30) &&
+             data.nutritionHighlight is string && data.nutritionHighlight.size() <= 600 &&
+             isValidLanguage(data.language);
+    }
+
+    function isValidChatMessage(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.role in ['user', 'assistant'] &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 4000 &&
+             isValidLanguage(data.language);
+    }
+
+    // --- USER PROFILE & SCOPED SUBCOLLECTIONS ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'name', 'language', 'foodPreference', 'foodAllergies', 'dietaryRestrictions', 'cuisinePreference', 'dailyWaterGoalMl', 'onboardingCompleted', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'language', 'foodPreference', 'foodAllergies', 'dietaryRestrictions', 'cuisinePreference', 'dailyWaterGoalMl', 'onboardingCompleted', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'language', 'foodPreference', 'foodAllergies', 'dietaryRestrictions', 'cuisinePreference', 'dailyWaterGoalMl', 'onboardingCompleted', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // 1. Saved AI Meal Plans
+      match /mealPlans/{planId} {
+        allow get: if isOwner(userId) && isValidId(planId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(planId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'goalFocus', 'language', 'breakfast', 'lunch', 'snacks', 'dinner', 'nutritionNote', 'excludedAllergens', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'goalFocus', 'language', 'breakfast', 'lunch', 'snacks', 'dinner', 'nutritionNote', 'excludedAllergens', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidMealPlan(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(planId) &&
+                         isValidMealPlan(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'goalFocus', 'language', 'breakfast', 'lunch', 'snacks', 'dinner', 'nutritionNote', 'excludedAllergens', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(planId);
+      }
+
+      // 2. Weekly Diet Charts
+      match /weeklyCharts/{chartId} {
+        allow get: if isOwner(userId) && isValidId(chartId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(chartId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'language', 'cuisineStyle', 'days', 'wellnessNote', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'language', 'cuisineStyle', 'days', 'wellnessNote', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidWeeklyChart(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(chartId) &&
+                         isValidWeeklyChart(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'language', 'cuisineStyle', 'days', 'wellnessNote', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(chartId);
+      }
+
+      // 3. Daily Water Logs
+      match /waterLogs/{dateKey} {
+        allow get: if isOwner(userId) && isValidId(dateKey);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(dateKey) &&
+                         incoming().dateKey == dateKey &&
+                         incoming().keys().hasAll(['userId', 'dateKey', 'totalMl', 'goalMl', 'glassesCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'dateKey', 'totalMl', 'goalMl', 'glassesCount', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidWaterLog(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(dateKey) &&
+                         isValidWaterLog(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().dateKey == existing().dateKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['totalMl', 'goalMl', 'glassesCount', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(dateKey);
+      }
+
+      // 4. Food Scan History
+      match /foodScans/{scanId} {
+        allow get: if isOwner(userId) && isValidId(scanId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(scanId) &&
+                         incoming().keys().hasAll(['userId', 'dishName', 'visibleIngredients', 'allergyAlerts', 'nutritionInsights', 'healthyPairingTip', 'language', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'dishName', 'visibleIngredients', 'allergyAlerts', 'nutritionInsights', 'healthyPairingTip', 'language', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidFoodScan(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(scanId);
+      }
+
+      // 5. Saved Nutritious Recipes
+      match /recipes/{recipeId} {
+        allow get: if isOwner(userId) && isValidId(recipeId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(recipeId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'cuisine', 'mealType', 'prepMinutes', 'ingredients', 'steps', 'nutritionHighlight', 'language', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'cuisine', 'mealType', 'prepMinutes', 'ingredients', 'steps', 'nutritionHighlight', 'language', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidSavedRecipe(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(recipeId);
+      }
+
+      // 6. AI Nutrition Assistant Chat Messages
+      match /chatMessages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll(['userId', 'role', 'content', 'language', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'role', 'content', 'language', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidChatMessage(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+    }
+  }
+}
